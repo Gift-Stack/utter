@@ -69,7 +69,15 @@ final class AppModel {
         }
     }
 
+    /// Set by snapshots of a finished setup, which run outside the app bundle and so never hold its permissions.
+    @ObservationIgnored var permissionsOverride: Bool?
+
     func refreshPermissions() {
+        if let granted = permissionsOverride {
+            accessibilityGranted = granted
+            microphoneGranted = granted
+            return
+        }
         accessibilityGranted = Permissions.accessibility
         microphoneGranted = Permissions.microphone == .authorized
     }

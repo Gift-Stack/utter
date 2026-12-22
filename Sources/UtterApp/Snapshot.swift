@@ -13,6 +13,7 @@ enum Snapshot {
         }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if ProcessInfo.processInfo.environment["UTTER_SNAPSHOT_EMPTY"] == nil { seed() }
+        HomeView.nameOverride = "Sam"
         let model = AppModel.shared
         model.reload()
         await model.detectProviders()
@@ -40,6 +41,22 @@ enum Snapshot {
             let restored = model.dictionary.contains { $0.id == word.id } && Store.shared.loadDictionary().contains { $0.id == word.id }
             FileHandle.standardError.write(Data("undo restored \(word.phrase): \(restored)\n".utf8))
         }
+
+        model.permissionsOverride = true
+        model.refreshPermissions()
+        navigation.page = .home
+        for dark in [false, true] {
+            let framed = HubView(navigation: navigation)
+                .frame(width: 1000, height: 660)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.black.opacity(dark ? 0.55 : 0.12)))
+                .shadow(color: .black.opacity(dark ? 0.45 : 0.16), radius: 22, y: 10)
+                .padding(40)
+            await save(framed, size: NSSize(width: 1080, height: 740), dark: dark, transparent: true,
+                       to: folder.appendingPathComponent("readme-home\(dark ? "-dark" : "").png"))
+        }
+        model.permissionsOverride = nil
+        model.refreshPermissions()
 
         for dark in [false, true] {
             let pickers = [
@@ -83,9 +100,13 @@ enum Snapshot {
 
     private static func wave() -> [Float] { [0.1, 0.25, 0.5, 0.8, 0.6, 0.9, 0.7, 0.4, 0.65, 0.85, 0.5, 0.3, 0.2, 0.1] }
 
-    private static func save<V: View>(_ view: V, size: NSSize, dark: Bool, to url: URL) async {
+    private static func save<V: View>(_ view: V, size: NSSize, dark: Bool, transparent: Bool = false, to url: URL) async {
         let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        if transparent {
+            window.isOpaque = false
+            window.backgroundColor = .clear
+        }
         let host = NSHostingView(rootView: view)
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
@@ -119,10 +140,11 @@ enum Snapshot {
             ("can we push the launch review to friday, the onboarding copy isn't ready",
              "Can we push the launch review to Friday? The onboarding copy isn't ready.", "Linear", "com.linear", 50 * 3600),
         ]
-        for (raw, final, app, bundle, ago) in samples.reversed() {
+        let cleanedBy = ["Claude Code", "Codex", "Claude Code", "Antigravity (Gemini)", "Claude Code", "Codex"]
+        for (index, (raw, final, app, bundle, ago)) in samples.enumerated().reversed() {
             store.appendHistory(HistoryEntry(date: now.addingTimeInterval(-ago), rawText: raw, finalText: final, appName: app, bundleID: bundle,
                                              category: AppClassifier.category(bundleID: bundle, appName: app, windowTitle: nil, url: nil),
-                                             provider: "Codex", durationSeconds: Double(final.wordCount) / 2.4, processingMs: 1700))
+                                             provider: cleanedBy[index], durationSeconds: Double(final.wordCount) / 2.4, processingMs: 1700))
         }
         _ = store.addDictionaryEntry(DictionaryEntry(phrase: "toon day", replacement: "Tunde"))
         _ = store.addDictionaryEntry(DictionaryEntry(phrase: "Vantly"))

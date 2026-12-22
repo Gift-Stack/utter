@@ -2,7 +2,12 @@
 
 Hold a key, talk, let go. Your words show up, cleaned up, in whatever app you're typing in.
 
-Utter turns speech into text on your Mac for free, using Apple's on-device speech model. The cleanup step (removing "um", fixing self-corrections, matching the tone of the app you're in) runs on AI you already pay for. Utter looks for the Claude Code and Codex command-line tools on your Mac and uses whichever one is signed in. You don't need a new account, a key or a card.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/screenshot-dark.png">
+  <img alt="Utter's home window: a week of dictation stats and the sentences you've said, each noting which AI cleaned it up" src="site/assets/screenshot.png">
+</picture>
+
+Utter turns speech into text on your Mac for free, using Apple's on-device speech model. The cleanup step (removing "um", fixing self-corrections, matching the tone of the app you're in) runs on AI you already pay for. Utter looks for the Claude Code, Codex and Antigravity (Gemini) command-line tools on your Mac and uses whichever one is signed in. You don't need a new account, a key or a card.
 
 It's a native menu bar app plus a `utter` command for the terminal.
 

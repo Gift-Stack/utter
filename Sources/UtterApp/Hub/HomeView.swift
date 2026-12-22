@@ -34,10 +34,13 @@ struct HomeView: View {
         return Array(list.prefix(300))
     }
 
+    /// Snapshots use a sample name, so pictures of the app never carry the owner's.
+    static var nameOverride: String?
+
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let part = hour < 5 ? "Working late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-        let first = NSFullUserName().split(separator: " ").first.map { $0.trimmingCharacters(in: .letters.inverted) } ?? ""
+        let first = Self.nameOverride ?? NSFullUserName().split(separator: " ").first.map { $0.trimmingCharacters(in: .letters.inverted) } ?? ""
         return first.isEmpty ? part : "\(part), \(first)"
     }
 
