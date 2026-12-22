@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utter: dictation for your Mac, on the AI you already pay for</title>
+<meta name="description" content="Hold a key, talk, let go. Utter types what you say into any app on your Mac, cleaned up by Claude Code, Codex or Antigravity on the plan you already have.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EFF2E6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171B22" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="canonical" href="https://utter.entrypointlabs.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://utter.entrypointlabs.xyz/">
+<meta property="og:title" content="Utter: dictation for your Mac, on the AI you already pay for">
+<meta property="og:description" content="Hold a key, talk, let go. Your words show up, cleaned up, in whatever app you're typing in.">
+<meta property="og:image" content="https://utter.entrypointlabs.xyz/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/assets/icon-64.png" width="28" height="28" alt="">Utter</a>
+  <a class="gh" href="https://github.com/Gift-Stack/utter">
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path id="gh-mark" fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>Hold a key, talk, let go.</h1>
+      <p class="lede">Utter types what you say into any app on your Mac, cleaned up by the AI subscription you already pay for.</p>
+      <div class="cmd">
+        <code><span class="prompt" aria-hidden="true">$ </span>curl -fsSL https://utter.entrypointlabs.xyz/install.sh |&nbsp;sh</code>
+        <button type="button" class="copy" aria-label="Copy the install command" data-copy="curl -fsSL https://utter.entrypointlabs.xyz/install.sh | sh">Copy</button>
+      </div>
+      <p class="alt">Or <a href="https://github.com/Gift-Stack/utter/releases/latest/download/Utter.zip">download Utter.zip</a>. Free, for macOS 26 or later on Apple silicon.</p>
+    </div>
+
+    <figure class="pad" data-phase="done" aria-labelledby="pad-caption">
+      <figcaption id="pad-caption" class="sr-only">Examples of what you say and what Utter types</figcaption>
+      <div class="pad-tabs" role="tablist" aria-label="Examples">
+        <button type="button" role="tab" id="tab-0" aria-selected="true" aria-controls="pad-sheet" data-sample="0">Message</button>
+        <button type="button" role="tab" id="tab-1" aria-selected="false" aria-controls="pad-sheet" data-sample="1" tabindex="-1">Email</button>
+        <button type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="pad-sheet" data-sample="2" tabindex="-1">Prompt</button>
+      </div>
+      <div class="pad-sheet" id="pad-sheet" role="tabpanel" aria-labelledby="tab-0">
+        <div class="pad-row">
+          <span class="pad-label">You said</span>
+          <p class="said"><span class="w cut">um</span> <span class="w cut">so</span> <span class="w">can</span> <span class="w">you</span> <span class="w">send</span> <span class="w">the</span> <span class="w">deck</span> <span class="w">to</span> <span class="w cut">toon</span> <span class="w cut">day</span> <span class="w">before</span> <span class="w">thursday,</span> <span class="w">I'd</span> <span class="w">like</span> <span class="w">his</span> <span class="w">notes</span> <span class="w">on</span> <span class="w">the</span> <span class="w">pricing</span> <span class="w">slide</span></p>
+        </div>
+        <div class="pad-row">
+          <span class="pad-label">Utter typed</span>
+          <div class="typed">
+            <div class="typed-text"><p>Can you send the deck to Tunde before Thursday? I'd like his notes on the pricing slide.</p></div>
+            <p class="by"><img src="/assets/logos/claude.png" width="16" height="16" alt="">Cleaned by Claude Code</p>
+          </div>
+        </div>
+      </div>
+      <div class="bar" aria-hidden="true">
+        <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="dots"><i></i><i></i><i></i></span>
+      </div>
+    </figure>
+    <script>
+      (function () {
+        var pad = document.currentScript.previousElementSibling;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        pad.dataset.phase = 'ready';
+        setTimeout(function () { if (pad.dataset.phase === 'ready') pad.dataset.phase = 'done'; }, 6000);
+      })();
+    </script>
+  </section>
+
+  <section class="byo wrap" aria-labelledby="byo-title">
+    <div class="byo-copy">
+      <h2 id="byo-title">Bring the AI you already pay for</h2>
+      <p>Utter looks for the AI coding tools already signed in on your Mac and runs the cleanup on your plan. There's nothing to sign up for and no key to paste.</p>
+      <p class="quiet">It runs each tool's official command line with your own sign-in and never reads its stored tokens. Nothing signed in? Paste an API key, use a model running on your Mac, or let Apple Intelligence do it.</p>
+    </div>
+    <ul class="providers">
+      <li><img src="/assets/logos/claude.png" width="44" height="44" alt=""><span><strong>Claude Code</strong>Your Claude plan</span></li>
+      <li><img src="/assets/logos/codex.png" width="44" height="44" alt=""><span><strong>Codex</strong>Your ChatGPT plan</span></li>
+      <li><img src="/assets/logos/antigravity.png" width="44" height="44" alt=""><span><strong>Antigravity</strong>Your Google AI plan, running Gemini</span></li>
+    </ul>
+  </section>
+
+  <section class="shot wrap" aria-labelledby="shot-title">
+    <h2 id="shot-title">Everything you've said, in one place</h2>
+    <p>Search your history, see which AI cleaned each line, and copy anything back out.</p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="/assets/screenshot-dark.png">
+      <img src="/assets/screenshot.png" width="1080" height="740" loading="lazy" alt="Utter's home window: this week's word count and the sentences you've said, each noting the app and the AI that cleaned it up.">
+    </picture>
+  </section>
+
+  <section class="features wrap" aria-labelledby="features-title">
+    <h2 id="features-title">Built for writing all day</h2>
+    <dl class="ruled">
+      <div><dt>Tone that fits the app</dt><dd>Casual in chats, full sentences in email, exact in code editors. You choose the style for each kind of app.</dd></div>
+      <div><dt>Your words, spelled right</dt><dd>Teach it names and terms once. When you fix a word it got wrong, it adds the word to your dictionary.</dd></div>
+      <div><dt>Snippets</dt><dd>Say "my calendar link" and the link appears.</dd></div>
+      <div><dt>Command mode</dt><dd>Select text, hold your key with Control and say what to change. Or ask a question and read the answer in a card.</dd></div>
+      <div><dt>Nothing gets lost</dt><dd>No text box in front? The text waits in a card with a Copy button. Esc cancels, with Undo for 8 seconds.</dd></div>
+      <div><dt>Your voice stays on your Mac</dt><dd>Apple's on-device model turns speech into text. Only the text goes to the AI you picked.</dd></div>
+    </dl>
+  </section>
+
+  <section class="install wrap" id="install" aria-labelledby="install-title">
+    <h2 id="install-title">Install</h2>
+    <div class="install-tabs" role="tablist" aria-label="Ways to install">
+      <button type="button" role="tab" id="itab-0" aria-selected="true" aria-controls="ipanel-0">Terminal</button>
+      <button type="button" role="tab" id="itab-1" aria-selected="false" aria-controls="ipanel-1" tabindex="-1">Download</button>
+      <button type="button" role="tab" id="itab-2" aria-selected="false" aria-controls="ipanel-2" tabindex="-1">From source</button>
+    </div>
+    <div class="ipanels">
+      <div class="ipanel" id="ipanel-0" role="tabpanel" aria-labelledby="itab-0">
+        <div class="cmd">
+          <code><span class="prompt" aria-hidden="true">$ </span>curl -fsSL https://utter.entrypointlabs.xyz/install.sh |&nbsp;sh</code>
+          <button type="button" class="copy" aria-label="Copy the install command" data-copy="curl -fsSL https://utter.entrypointlabs.xyz/install.sh | sh">Copy</button>
+        </div>
+        <p>Puts Utter in <code>~/Applications</code>, adds the <code>utter</code> command to <code>~/.local/bin</code> and opens the app. Run it again to update.</p>
+      </div>
+      <div class="ipanel" id="ipanel-1" role="tabpanel" aria-labelledby="itab-1" hidden>
+        <a class="button" href="https://github.com/Gift-Stack/utter/releases/latest/download/Utter.zip">Download Utter.zip</a>
+        <ol class="small-steps">
+          <li>Unzip it and drag Utter into Applications.</li>
+          <li>Open it. macOS says it can't check Utter for malware, because Utter isn't notarized yet.</li>
+          <li>Open System Settings, then Privacy &amp; Security, scroll down and click Open Anyway.</li>
+        </ol>
+      </div>
+      <div class="ipanel" id="ipanel-2" role="tabpanel" aria-labelledby="itab-2" hidden>
+        <div class="cmd">
+          <code><span class="prompt" aria-hidden="true">$ </span>git clone https://github.com/Gift-Stack/utter &amp;&amp; cd utter &amp;&amp; scripts/bundle.sh</code>
+          <button type="button" class="copy" aria-label="Copy the build commands" data-copy="git clone https://github.com/Gift-Stack/utter &amp;&amp; cd utter &amp;&amp; scripts/bundle.sh">Copy</button>
+        </div>
+        <p>Needs Xcode's command-line tools. It builds a release copy, signs it with your own certificate if you have one, and installs it.</p>
+      </div>
+    </div>
+
+    <div class="after">
+      <div>
+        <h3>The first time you open it</h3>
+        <ol class="steps">
+          <li><strong>Microphone</strong>, so it can hear you. Audio stays on your Mac.</li>
+          <li><strong>Accessibility</strong>, so it can see your dictation key and paste into other apps.</li>
+          <li><strong>Your dictation key.</strong> fn to start with. Click Change key and press any key or combo you'd rather use.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Or stay in the terminal</h3>
+        <dl class="cli">
+          <div><dt><code>utter listen</code></dt><dd>Dictate right here. The result is copied.</dd></div>
+          <div><dt><code>utter doctor</code></dt><dd>Check the microphone, the speech model and every AI.</dd></div>
+          <div><dt><code>utter clean</code></dt><dd>Clean up any text, the way a dictation would be.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <a class="brand" href="/"><img src="/assets/icon-64.png" width="24" height="24" alt="">Utter</a>
+  <p>Free. The code is on <a class="inline-gh" href="https://github.com/Gift-Stack/utter"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#gh-mark"/></svg>GitHub</a>.</p>
+</footer>
+</body>
+</html>

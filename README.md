@@ -13,13 +13,21 @@ It's a native menu bar app plus a `utter` command for the terminal.
 
 ## Install
 
-Requires macOS 26 or later on Apple silicon, and Xcode's command-line tools.
+Requires macOS 26 or later on Apple silicon.
+
+```bash
+curl -fsSL https://utter.entrypointlabs.xyz/install.sh | sh
+```
+
+This puts Utter in `~/Applications`, links the `utter` command into `~/.local/bin` and opens the app. Run it again to update. You can also download `Utter.zip` from the [latest release](https://github.com/Gift-Stack/utter/releases/latest). Utter isn't notarized yet, so the first time you open a downloaded copy, macOS asks you to allow it in System Settings > Privacy & Security.
+
+To build it yourself instead (needs Xcode's command-line tools):
 
 ```bash
 scripts/bundle.sh
 ```
 
-This builds a release copy, signs it with your Apple Development certificate (or ad hoc if you don't have one), installs it to `~/Applications/Utter.app`, and links the CLI to `~/.local/bin/utter`. Use `scripts/bundle.sh --no-install` to build `build/Utter.app` without installing it.
+This builds a release copy, signs it with your Apple Development certificate (or ad hoc if you don't have one), installs it to `~/Applications/Utter.app`, and links the CLI to `~/.local/bin/utter`. Use `scripts/bundle.sh --no-install` to build `build/Utter.app` without installing it, or `scripts/bundle.sh --release` to build the public download, `build/Utter.zip`, signed ad hoc.
 
 On first launch Utter opens a short setup page that asks for:
 
@@ -93,6 +101,8 @@ Settings, history, dictionary and snippets are plain JSON in `~/Library/Applicat
 swift build
 swift test
 ```
+
+The website, including `install.sh`, is in `site/`.
 
 `Sources/UtterCore` holds everything that isn't UI: audio, transcription, providers, cleanup rules, storage. `Sources/UtterApp` is the menu bar app and `Sources/utter` is the CLI. To check the interface without granting permissions, render every screen to PNG:
 
