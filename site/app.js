@@ -149,6 +149,43 @@ function setUpCopyButtons() {
   });
 }
 
+function setUpThemeToggle() {
+  const button = document.querySelector('.theme');
+  if (!button) return;
+  const root = document.documentElement;
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const screenshot = document.querySelector('.shot source');
+  const system = () => (systemDark.matches ? 'dark' : 'light');
+  const current = () => root.dataset.theme || system();
+
+  function sync() {
+    const theme = current();
+    button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    if (screenshot) {
+      screenshot.media = root.dataset.theme ? (theme === 'dark' ? 'all' : 'not all') : '(prefers-color-scheme: dark)';
+    }
+  }
+
+  function choose(theme) {
+    if (theme === system()) delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    try {
+      if (root.dataset.theme) localStorage.setItem('theme', theme);
+      else localStorage.removeItem('theme');
+    } catch {}
+    sync();
+  }
+
+  button.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(() => choose(next));
+    else choose(next);
+  });
+  systemDark.addEventListener('change', sync);
+  sync();
+}
+
+setUpThemeToggle();
 setUpPad();
 setUpInstallTabs();
 setUpCopyButtons();

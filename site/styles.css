@@ -19,7 +19,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #171b22;
     --paper-deep: #1f242d;
     --paper-raised: #232933;
@@ -29,6 +29,19 @@
     --margin: #e0566a;
   }
 }
+:root[data-theme="dark"] {
+  --paper: #171b22;
+  --paper-deep: #1f242d;
+  --paper-raised: #232933;
+  --rule: #2e3542;
+  --ink: #e8ece0;
+  --ink-soft: #9aa3b2;
+  --margin: #e0566a;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; animation-timing-function: ease-out; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -91,6 +104,30 @@ code { font-family: var(--mono); font-size: 0.86em; }
   transition: color 0.2s var(--ease-out);
 }
 .gh:hover { color: var(--ink); }
+
+.top-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+.theme {
+  display: inline-grid; place-items: center;
+  width: 2.25rem; height: 2.25rem;
+  border: 0; border-radius: 8px;
+  background: none; color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+}
+.theme:hover { color: var(--ink); background: var(--paper-deep); }
+.theme svg {
+  grid-area: 1 / 1;
+  fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: opacity 0.25s var(--ease-out), rotate 0.4s var(--ease-out), scale 0.4s var(--ease-out);
+}
+.theme .sun { opacity: 0; rotate: 90deg; scale: 0.6; }
+:root[data-theme="dark"] .theme .sun { opacity: 1; rotate: 0deg; scale: 1; }
+:root[data-theme="dark"] .theme .moon { opacity: 0; rotate: -90deg; scale: 0.6; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme .sun { opacity: 1; rotate: 0deg; scale: 1; }
+  :root:not([data-theme="light"]) .theme .moon { opacity: 0; rotate: -90deg; scale: 0.6; }
+}
 
 /* Hero */
 
@@ -371,5 +408,5 @@ code { font-family: var(--mono); font-size: 0.86em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
-  .bar, .typed > *, .w.cut::after, .ipanel { transition: opacity 0.15s linear !important; translate: none !important; }
+  .bar, .typed > *, .w.cut::after, .ipanel, .theme svg { transition: opacity 0.15s linear !important; translate: none !important; rotate: none !important; scale: none !important; }
 }
