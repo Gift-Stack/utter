@@ -1,0 +1,185 @@
+import AppKit
+import SwiftUI
+import UtterCore
+
+struct SettingsView: View {
+    @Bindable var navigation: HubNavigation
+    @State private var app = AppModel.shared
+    @State private var microphones = AudioDevices.inputs()
+    @State private var languages: [Locale] = []
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var confirmClear = false
+
+    var body: some View {
+        PageScroll {
+            PageHeader(title: "Settings")
+
+            SettingGroup(title: "Shortcut") {
+                SettingRow(title: "Dictation key", detail: "Hold it to talk, let go to type. Double-tap it, or press it with Space, to keep listening hands-free.") {
+                    Picker("Dictation key", selection: bind(\.trigger)) {
+                        ForEach(TriggerKey.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 270)
+                }
+                if app.settings.trigger == .fn, Permissions.globeKeyConflicts {
+                    SettingRow(title: "Your Globe key also opens \(Permissions.globeKeyActionName)",
+                               detail: "Set \u{201C}Press Globe key to\u{201D} to Do Nothing so only Utter answers it.") {
+                        Button("Open Keyboard Settings") { Permissions.openKeyboardSettings() }.buttonStyle(InkButtonStyle())
+                    }
+                }
+                SettingRow(title: "Command mode", detail: "Hold the key with Control and say what to do with the selected text, or ask a question.") {
+                    Toggle("", isOn: bind(\.commandMode)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Rewrite shortcuts", detail: "⌥1 polishes the selected text. ⌥2 turns it into a clear prompt for an AI.") {
+                    Toggle("", isOn: bind(\.transformShortcuts)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Say \u{201C}press enter\u{201D} to send", detail: "Ending with \u{201C}press enter\u{201D} types your words and presses Return.") {
+                    Toggle("", isOn: bind(\.pressEnterCommand)).toggleStyle(.switch).labelsHidden()
+                }
+            }
+
+            SettingGroup(title: "Microphone and language") {
+                SettingRow(title: "Microphone") {
+                    Picker("Microphone", selection: bind(\.microphoneUID)) {
+                        Text("System default").tag(String?.none)
+                        ForEach(microphones) { Text($0.name).tag(Optional($0.uid)) }
+                    }
+                    .labelsHidden().frame(width: 270)
+                }
+                SettingRow(title: "Language") {
+                    Picker("Language", selection: bind(\.localeIdentifier)) {
+                        if !languages.contains(where: { $0.identifier == app.settings.localeIdentifier }) {
+                            Text(name(app.settings.localeIdentifier) + " (this Mac)").tag(app.settings.localeIdentifier)
+                        }
+                        ForEach(languages, id: \.identifier) { Text(name($0.identifier)).tag($0.identifier) }
+                    }
+                    .labelsHidden().frame(width: 270)
+                }
+                SettingRow(title: "Speech model", detail: speechDetail) {
+                    Picker("Speech model", selection: bind(\.engine)) {
+                        ForEach(TranscriptionEngine.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 270)
+                }
+                if app.speechReady == .needsDownload {
+                    SettingRow(title: "This language needs a one-time download", detail: "Apple's speech model runs on this Mac, so dictation works offline once it's installed.") {
+                        if let progress = app.speechDownloadProgress {
+                            ProgressView(value: progress).frame(width: 120)
+                        } else {
+                            Button("Download") { Task { await app.installSpeech() } }.buttonStyle(InkButtonStyle(prominent: true))
+                        }
+                    }
+                }
+            }
+
+            SettingGroup(title: "While you dictate") {
+                SettingRow(title: "Play sounds", detail: "A soft tone when Utter starts and stops listening.") {
+                    Toggle("", isOn: bind(\.playSounds)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Mute other audio", detail: "Silences music and videos while you talk.") {
+                    Toggle("", isOn: bind(\.muteAudioWhileDictating)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Show the bar when idle", detail: "A small handle at the bottom of the screen. Click it to dictate hands-free.") {
+                    Toggle("", isOn: bind(\.showBarWhenIdle)).toggleStyle(.switch).labelsHidden()
+                }
+            }
+
+            SettingGroup(title: "Context") {
+                SettingRow(title: "Read names on screen", detail: "Spells names the way the open window spells them. Nothing is stored.") {
+                    Toggle("", isOn: bind(\.useScreenContext)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Learn from my corrections", detail: "When you retype a word right after dictating, add it to your dictionary.") {
+                    Toggle("", isOn: bind(\.learnFromEdits)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Tag files in code editors", detail: "In Cursor, VS Code and Windsurf, \u{201C}index dot ts\u{201D} becomes @index.ts.") {
+                    Toggle("", isOn: bind(\.fileTagging)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Give the AI up to", detail: "If cleanup takes longer, Utter types its basic cleanup instead.") {
+                    Picker("Timeout", selection: bind(\.aiTimeoutSeconds)) {
+                        ForEach([4.0, 6, 8, 12, 20], id: \.self) { Text("\(Int($0)) seconds").tag($0) }
+                    }
+                    .labelsHidden().frame(width: 150)
+                }
+            }
+
+            SettingGroup(title: "Privacy and history") {
+                SettingRow(title: "Keep history", detail: "Dictations are stored only on this Mac.") {
+                    Picker("Keep history", selection: bind(\.historyRetention)) {
+                        ForEach(HistoryRetention.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 150)
+                }
+                SettingRow(title: "Keep recordings", detail: "Saves the audio of your last 100 dictations so you can check them.") {
+                    Toggle("", isOn: bind(\.keepAudio)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Your data", detail: Paths.root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) {
+                    HStack(spacing: 8) {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Paths.root]) }.buttonStyle(InkButtonStyle())
+                        Button("Clear history") { confirmClear = true }.buttonStyle(InkButtonStyle())
+                    }
+                }
+            }
+
+            SettingGroup(title: "System") {
+                SettingRow(title: "Open at login") {
+                    Toggle("", isOn: $launchAtLogin).toggleStyle(.switch).labelsHidden()
+                        .onChange(of: launchAtLogin) { _, on in LaunchAtLogin.set(on); launchAtLogin = LaunchAtLogin.isEnabled }
+                }
+                SettingRow(title: "Accessibility", detail: "Lets Utter hear the dictation key and type into other apps.") {
+                    permission(app.accessibilityGranted) { Permissions.promptAccessibility(); Permissions.openAccessibilitySettings() }
+                }
+                SettingRow(title: "Microphone access") {
+                    permission(app.microphoneGranted) {
+                        Task {
+                            if Permissions.microphone == .notDetermined { _ = await AudioRecorder.requestPermission() } else { Permissions.openMicrophoneSettings() }
+                            app.refreshPermissions()
+                        }
+                    }
+                }
+                SettingRow(title: "Terminal", detail: "Run utter in Terminal to dictate, clean text or check your setup without the app.") {
+                    Text("Version \(UtterVersion.string)").font(Typeface.meta).foregroundStyle(Palette.inkSoft)
+                }
+            }
+        }
+        .task {
+            languages = await AppleTranscriber.supportedLanguages().sorted { name($0.identifier) < name($1.identifier) }
+            await app.checkSpeech()
+        }
+        .onChange(of: app.settings.localeIdentifier) { Task { await app.checkSpeech() } }
+        .onChange(of: app.settings.engine) { Task { await app.checkSpeech() } }
+        .confirmationDialog("Clear all of your dictation history?", isPresented: $confirmClear) {
+            Button("Clear history", role: .destructive) { app.clearHistory() }
+        } message: {
+            Text("This deletes every saved dictation and recording on this Mac. It can't be undone.")
+        }
+    }
+
+    private var speechDetail: String {
+        switch app.speechReady {
+        case .ready: "Installed and running on this Mac"
+        case .needsDownload: "Needs a download for this language"
+        case .unsupported(let reason): reason
+        case nil: "Checking…"
+        }
+    }
+
+    private func name(_ identifier: String) -> String {
+        let base = identifier.split(separator: "@").first.map(String.init) ?? identifier
+        return Locale.current.localizedString(forIdentifier: base) ?? base
+    }
+
+    private func bind<T>(_ key: WritableKeyPath<UtterCore.Settings, T>) -> Binding<T> {
+        Binding(get: { app.settings[keyPath: key] }, set: { value in app.update { $0[keyPath: key] = value } })
+    }
+
+    @ViewBuilder private func permission(_ granted: Bool, action: @escaping () -> Void) -> some View {
+        if granted {
+            HStack(spacing: 5) {
+                Circle().fill(Palette.ready).frame(width: 6, height: 6)
+                Text("Allowed").font(Typeface.meta).foregroundStyle(Palette.ready)
+            }
+        } else {
+            Button("Allow", action: action).buttonStyle(InkButtonStyle(prominent: true))
+        }
+    }
+}
