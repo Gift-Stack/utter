@@ -15,12 +15,18 @@ struct SettingsView: View {
             PageHeader(title: "Settings")
 
             SettingGroup(title: "Shortcut") {
-                SettingRow(title: "Dictation key", detail: "Hold it to talk, let go to type. Double-tap it, or press it with Space, to keep listening hands-free.") {
-                    Picker("Dictation key", selection: bind(\.trigger)) {
-                        ForEach(TriggerKey.allCases) { Text($0.title).tag($0) }
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dictation key").font(Typeface.control).foregroundStyle(Palette.ink)
+                        Text(app.settings.trigger.isModifiersOnly
+                             ? "Hold it to talk, let go to type. Double-tap it, or press it with Space, to keep listening hands-free."
+                             : "Hold it to talk, let go to type. Double-tap it to keep listening hands-free.")
+                            .font(Typeface.meta).foregroundStyle(Palette.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
-                    .labelsHidden().frame(width: 270)
+                    KeyRecorder()
                 }
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if app.settings.trigger == .fn, Permissions.globeKeyConflicts {
                     SettingRow(title: "Your Globe key also opens \(Permissions.globeKeyActionName)",
                                detail: "Set \u{201C}Press Globe key to\u{201D} to Do Nothing so only Utter answers it.") {

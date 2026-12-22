@@ -10,7 +10,7 @@ import UtterCore
 @MainActor
 enum SelfTest {
     static var audio: URL?
-    static var trigger: TriggerKey = .rightOption
+    static var trigger: DictationKey = .rightOption
     static var handsFree = false
     static var expectedApp: String?
     static var targetPID: pid_t?
@@ -22,7 +22,7 @@ enum SelfTest {
         let url = URL(fileURLWithPath: (arguments[flag + 1] as NSString).expandingTildeInPath)
         audio = url
         AudioRecorder.inputFile = url
-        if let t = arguments.firstIndex(of: "--trigger"), arguments.count > t + 1, let key = TriggerKey(rawValue: arguments[t + 1]) {
+        if let t = arguments.firstIndex(of: "--trigger"), arguments.count > t + 1, let key = DictationKey(legacyName: arguments[t + 1]) {
             trigger = key
         }
         handsFree = arguments.contains("--hands-free")
@@ -35,7 +35,7 @@ enum SelfTest {
 
     static func run() async {
         let app = AppModel.shared
-        var report: [String: Any] = ["trigger": trigger.rawValue, "mode": handsFree ? "hands-free" : "hold"]
+        var report: [String: Any] = ["trigger": trigger.label, "mode": handsFree ? "hands-free" : "hold"]
 
         let ready = Date().addingTimeInterval(30)
         while !(app.hotkeyActive && !app.statuses.isEmpty), Date() < ready { try? await Task.sleep(for: .milliseconds(200)) }
@@ -131,18 +131,29 @@ enum SelfTest {
         finish(report, ok: got, got ? nil : "The microphone opened but sent no audio.")
     }
 
-    private static func press(_ key: TriggerKey, down: Bool) {
+    /// Presses or releases the whole key the way a keyboard would: modifiers first, then the key.
+    private static func press(_ key: DictationKey, down: Bool) {
         let source = CGEventSource(stateID: .privateState)
-        guard let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key.keyCode), keyDown: down) else { return }
-        event.type = .flagsChanged
-        let pressed: UInt64 = switch key {
-        case .fn: CGEventFlags.maskSecondaryFn.rawValue
-        case .rightOption: CGEventFlags.maskAlternate.rawValue | 0x40
-        case .rightCommand: CGEventFlags.maskCommand.rawValue | 0x10
-        case .rightControl: CGEventFlags.maskControl.rawValue | 0x2000
+        var flags: UInt64 = down ? 0 : key.modifiers.reduce(0) { $0 | $1.family.mask | $1.deviceMask }
+        func post(_ keyCode: UInt16, type: CGEventType, keyDown: Bool) {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(keyCode), keyDown: keyDown) else { return }
+            event.type = type
+            event.flags = CGEventFlags(rawValue: 0x100 | flags)
+            event.post(tap: .cghidEventTap)
         }
-        event.flags = CGEventFlags(rawValue: 0x100 | (down ? pressed : 0))
-        event.post(tap: .cghidEventTap)
+        if down {
+            for modifier in key.modifiers {
+                flags |= modifier.family.mask | modifier.deviceMask
+                post(modifier.keyCode, type: .flagsChanged, keyDown: true)
+            }
+            if let keyCode = key.keyCode { post(keyCode, type: .keyDown, keyDown: true) }
+        } else {
+            if let keyCode = key.keyCode { post(keyCode, type: .keyUp, keyDown: false) }
+            for modifier in key.modifiers.reversed() {
+                flags &= ~(modifier.family.mask | modifier.deviceMask)
+                post(modifier.keyCode, type: .flagsChanged, keyDown: false)
+            }
+        }
     }
 
     private static func focusedValue(pid: pid_t) -> String? {

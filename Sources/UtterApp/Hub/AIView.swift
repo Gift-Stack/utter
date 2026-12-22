@@ -39,11 +39,18 @@ struct AIView: View {
 
     /// Found on this Mac, ready ones first. The rest wait behind "More ways".
     private var found: [ProviderID] {
-        order.filter { id in status(id).map { if case .notInstalled = $0.state { false } else { true } } ?? false }
+        shown.filter { id in status(id).map { if case .notInstalled = $0.state { false } else { true } } ?? false }
             .sorted { (status($0)?.state.isReady == true ? 0 : 1) < (status($1)?.state.isReady == true ? 0 : 1) }
     }
 
-    private var others: [ProviderID] { order.filter { !found.contains($0) } }
+    private var others: [ProviderID] { shown.filter { !found.contains($0) } }
+
+    /// Google shut off Gemini CLI for personal accounts; once Antigravity works it is the Gemini route, so the dead row goes.
+    private var shown: [ProviderID] {
+        let geminiCLIIsDead = if case .unavailable = status(.geminiCLI)?.state { true } else { false }
+        guard geminiCLIIsDead, status(.antigravity)?.state.isReady == true else { return order }
+        return order.filter { $0 != .geminiCLI }
+    }
 
     private func status(_ id: ProviderID) -> ProviderStatus? { app.statuses.first { $0.id == id } }
 

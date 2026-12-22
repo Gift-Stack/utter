@@ -16,6 +16,9 @@ final class AppModel {
     private(set) var signingIn: ProviderID?
     @ObservationIgnored private var signInWatch: Task<Void, Never>?
     private(set) var detecting = false
+    /// True while a key picker is listening; the dictation key stays off meanwhile.
+    @ObservationIgnored var recordingKey = false { didSet { onRecordingKeyChange?(recordingKey) } }
+    @ObservationIgnored var onRecordingKeyChange: ((Bool) -> Void)?
     private(set) var stats = UsageStats.compute([])
     var accessibilityGranted = Permissions.accessibility
     var microphoneGranted = Permissions.microphone == .authorized

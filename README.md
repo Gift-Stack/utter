@@ -20,7 +20,7 @@ On first launch Utter opens a short setup page that asks for:
 
 1. **Microphone**, so it can hear you. Audio stays on your Mac.
 2. **Accessibility**, so it can see the dictation key and paste into other apps. Turn Utter on in the list that opens.
-3. **Your dictation key.** fn by default, or Right Option, Right Command or Right Control. Pick a right-hand key if another dictation app (Wispr Flow, Willow Voice, superwhisper) already listens to fn; setup warns you when one is running. If you keep fn, set System Settings > Keyboard > "Press 🌐 key to" to "Do Nothing" so macOS's own dictation or emoji picker doesn't open as well.
+3. **Your dictation key.** fn by default. Click **Change key** and press the key or keys you want: right ⌥ on its own, a combo like ⌃⌥, or a key with a modifier like ⌥ Space. Pick something other than fn if another dictation app (Wispr Flow, Willow Voice, superwhisper) already listens to it; setup warns you when one is running. If you keep fn, set System Settings > Keyboard > "Press 🌐 key to" to "Do Nothing" so macOS's own dictation or emoji picker doesn't open as well.
 
 ## Using it
 
@@ -36,7 +36,7 @@ On first launch Utter opens a short setup page that asks for:
 
 If no text box has focus, the text is shown in a card with a Copy button instead of being lost. When you fix a word Utter got wrong, it notices the edit and adds the word to your dictionary.
 
-You can change the dictation key to Right Option, Right Command or Right Control in Settings.
+The table uses fn; it works the same with whatever key you picked. To change the key later, open Settings, click **Change key** and press the new one. Keys that would type text on their own, like a letter or Space, are refused.
 
 ## Which AI cleans your text
 
@@ -46,9 +46,9 @@ Utter checks these in order and uses the first one that's ready. You can also pi
 |---|---|---|
 | Claude Code | Your Claude subscription | Click Sign in on the AI cleanup page, or run `utter signin claudeCode` |
 | Codex | Your ChatGPT subscription | Click Sign in on the AI cleanup page, or run `utter signin codex` |
-| Antigravity | Your Google AI plan | Run `agy login` once in Terminal |
+| Antigravity (Gemini) | Your Google AI plan, running Gemini models | Install the Antigravity CLI (`brew install --cask antigravity-cli`), then click Sign in or run `utter signin antigravity` |
 | Groq, Anthropic, OpenAI, Gemini, OpenRouter APIs | An API key | Paste it on the AI cleanup page, or export `GROQ_API_KEY` and friends in your shell profile |
-| Gemini CLI | A Gemini API key | Google stopped Gemini CLI for personal accounts, so it needs `GEMINI_API_KEY` |
+| Gemini CLI | A Gemini API key | Google stopped Gemini CLI for personal accounts, so it needs `GEMINI_API_KEY`. Its row is hidden once Antigravity works |
 | Ollama, LM Studio | Models on your Mac | Start the app and pull a model |
 | Apple Intelligence | The model built into macOS | Turn on Apple Intelligence in System Settings |
 
@@ -65,7 +65,7 @@ checks the microphone, the speech model and every provider. Everything else:
 ```
 utter listen            Dictate from this terminal (space to start and stop, result is copied)
 utter providers         List detected AI providers
-utter signin [provider] Sign in to Claude Code or Codex with their own CLI, once
+utter signin [provider] Sign in to Claude Code, Codex or Antigravity with their own CLI, once
 utter test [provider]   Time a sample cleanup through a provider
 utter clean [text]      Clean up text (or stdin) like a dictation: --app Slack --level medium
 utter transcribe FILE   Transcribe an audio file on-device (--clean to also clean it up)

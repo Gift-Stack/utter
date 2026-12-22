@@ -3,7 +3,7 @@ import CoreGraphics
 import UtterCore
 
 /// Watches the keyboard through a session event tap. It needs Accessibility access,
-/// because it swallows the keys it handles (Esc while dictating, ⌃⌘V, Space for hands-free).
+/// because it swallows the keys it handles (a recorded key like ⌥ Space, Esc while dictating, ⌃⌘V, Space for hands-free).
 final class HotkeyMonitor {
     enum Event {
         case triggerDown
@@ -18,7 +18,9 @@ final class HotkeyMonitor {
         case interrupted
     }
 
-    var trigger: TriggerKey = .fn
+    var trigger: DictationKey = .fn { didSet { if trigger != oldValue { triggerHeld = false } } }
+    /// While the key picker is listening, every key goes to it untouched.
+    var paused = false { didSet { if paused { triggerHeld = false } } }
     var transformShortcuts = true
     var commandModeEnabled = true
     var isDictating: () -> Bool = { false }
@@ -74,39 +76,44 @@ final class HotkeyMonitor {
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
         let flags = event.flags
 
+        if paused { return Unmanaged.passUnretained(event) }
+
         switch type {
         case .flagsChanged:
-            if keyCode == trigger.keyCode {
-                let down = isTriggerDown(flags)
-                if down, !triggerHeld {
-                    triggerHeld = true
-                    triggerUsedAsModifier = false
-                    let now = Date()
-                    let quickSecondTap = now.timeIntervalSince(lastTriggerUp) < 0.3 && lastTriggerUp.timeIntervalSince(lastTriggerDown) < 0.3
-                    lastTriggerDown = now
-                    emit(quickSecondTap ? .handsFree : .triggerDown)
-                    if commandModeEnabled, flags.contains(.maskControl), trigger != .rightControl { emit(.commandMode) }
-                } else if !down, triggerHeld {
-                    triggerHeld = false
-                    lastTriggerUp = Date()
-                    emit(triggerUsedAsModifier ? .interrupted : .triggerUp)
+            if trigger.isModifiersOnly {
+                let held = ModifierKey.held(in: flags.rawValue)
+                let required = Set(trigger.modifiers)
+                let isTriggerKey = ModifierKey(keyCode: keyCode).map(required.contains) ?? false
+                if !triggerHeld, isTriggerKey, required.isSubset(of: held) {
+                    pressTrigger(flags)
+                    return Unmanaged.passUnretained(event)
                 }
-                return Unmanaged.passUnretained(event)
+                if triggerHeld, !required.isSubset(of: held) {
+                    releaseTrigger()
+                    return Unmanaged.passUnretained(event)
+                }
             }
-            if triggerHeld, commandModeEnabled, flags.contains(.maskControl), trigger != .rightControl {
+            if triggerHeld, commandModeEnabled, flags.contains(.maskControl), !trigger.usesControl {
                 emit(.commandMode)
             }
             return Unmanaged.passUnretained(event)
 
         case .keyDown:
+            if let code = trigger.keyCode, keyCode == code {
+                if triggerHeld { return nil }
+                let families = Set(ModifierFamily.allCases.filter { flags.rawValue & $0.mask != 0 }).subtracting([.fn])
+                if families == trigger.families.subtracting([.fn]) {
+                    pressTrigger(flags)
+                    return nil
+                }
+                return Unmanaged.passUnretained(event)
+            }
             if triggerHeld {
-                if keyCode == 49 {
+                if trigger.isModifiersOnly, keyCode == 49 {
                     emit(.handsFree)
                     return nil
                 }
-                if !triggerUsedAsModifier {
-                    triggerUsedAsModifier = true
-                }
+                if trigger.isModifiersOnly { triggerUsedAsModifier = true }
                 return Unmanaged.passUnretained(event)
             }
             if keyCode == 53, isDictating() {
@@ -125,7 +132,11 @@ final class HotkeyMonitor {
             return Unmanaged.passUnretained(event)
 
         case .keyUp:
-            if triggerHeld, keyCode == 49 { return nil }
+            if let code = trigger.keyCode, keyCode == code, triggerHeld {
+                releaseTrigger()
+                return nil
+            }
+            if triggerHeld, trigger.isModifiersOnly, keyCode == 49 { return nil }
             return Unmanaged.passUnretained(event)
 
         default:
@@ -133,14 +144,19 @@ final class HotkeyMonitor {
         }
     }
 
-    private func isTriggerDown(_ flags: CGEventFlags) -> Bool {
-        // Right-hand modifiers are told apart by the device-dependent bits from IOLLEvent.h.
-        let raw = flags.rawValue
-        switch trigger {
-        case .fn: return flags.contains(.maskSecondaryFn)
-        case .rightOption: return raw & 0x40 != 0
-        case .rightCommand: return raw & 0x10 != 0
-        case .rightControl: return raw & 0x2000 != 0
-        }
+    private func pressTrigger(_ flags: CGEventFlags) {
+        triggerHeld = true
+        triggerUsedAsModifier = false
+        let now = Date()
+        let quickSecondTap = now.timeIntervalSince(lastTriggerUp) < 0.3 && lastTriggerUp.timeIntervalSince(lastTriggerDown) < 0.3
+        lastTriggerDown = now
+        emit(quickSecondTap ? .handsFree : .triggerDown)
+        if commandModeEnabled, flags.contains(.maskControl), !trigger.usesControl { emit(.commandMode) }
+    }
+
+    private func releaseTrigger() {
+        triggerHeld = false
+        lastTriggerUp = Date()
+        emit(triggerUsedAsModifier ? .interrupted : .triggerUp)
     }
 }

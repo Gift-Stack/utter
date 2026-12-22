@@ -109,15 +109,17 @@ public final class AntigravityProvider: LLMProvider, @unchecked Sendable {
         guard let exe = executable else { return ProviderStatus(id: id, state: .notInstalled) }
         let status = await ProcessRunner.run(exe, ["login", "--status"], timeout: 10)
         if status.status == 0 { return ProviderStatus(id: id, state: .ready(detail: "Signed in with Google"), executable: exe) }
-        return ProviderStatus(id: id, state: .needsSignIn(hint: "Run `agy login` once in Terminal"), executable: exe)
+        return ProviderStatus(id: id, state: .needsSignIn(hint: "Sign in once with `agy login` to use your Google AI plan"), executable: exe)
     }
 
     public func complete(_ request: CompletionRequest, model: String?) async throws -> String {
         guard let exe = executable else { throw ProviderError.notReady("Antigravity CLI not found") }
-        var args = ["-p", "--output-format", "json", "--effort", "low", "--disable-slash-commands", "--mode", "plan"]
-        if let model { args += ["--model", model] }
         let prompt = "<instructions>\n\(request.system)\n</instructions>\n\n\(request.user)"
-        let result = await ProcessRunner.run(exe, args, stdin: prompt, timeout: request.timeout)
+        var args = ["--output-format", "json", "--effort", "low", "--disable-slash-commands", "--sandbox"]
+        if let model { args += ["--model", model] }
+        // agy reads the prompt only from the flag's own value; a separate argument or stdin is ignored.
+        args.append("--print=\(prompt)")
+        let result = await ProcessRunner.run(exe, args, cwd: Paths.workdir, timeout: request.timeout)
         if result.timedOut { throw ProviderError.timedOut }
         let json = JSONText.firstObject(in: result.stdout)
         guard let text = (json?["result"] as? String) ?? (json?["response"] as? String), !text.trimmed.isEmpty else {

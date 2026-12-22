@@ -28,7 +28,7 @@ let help = """
   utter listen            Dictate from this terminal (space to start and stop, result is copied)
   utter doctor            Check the microphone, speech model and every AI provider
   utter providers         List detected AI providers (Claude Code, Codex, API keys, local models)
-  utter signin [provider] Sign in to Claude Code or Codex with their own CLI, once
+  utter signin [provider] Sign in to Claude Code, Codex or Antigravity with their own CLI, once
   utter test [provider]   Time a sample cleanup through the chosen provider
   utter clean [text]      Clean up text (or stdin) like a dictation: --app Slack --level medium
   utter transcribe FILE   Transcribe an audio file on-device (--clean to also clean it up)
@@ -128,7 +128,7 @@ func providerNamed(_ name: String) -> ProviderID? {
 
 func signIn() async {
     let wanted = args.first.map { name -> ProviderID in
-        guard let id = providerNamed(name) else { fail("unknown provider '\(name)'. Try: claudeCode, codex") }
+        guard let id = providerNamed(name) else { fail("unknown provider '\(name)'. Try: claudeCode, codex, antigravity") }
         return id
     }
     let statuses = await ProviderRegistry.shared.detectAll()
@@ -137,7 +137,7 @@ func signIn() async {
         ?? candidates.first(where: { if case .needsSignIn = $0.state { true } else { false } })
     else {
         if let wanted { fail("\(wanted.displayName) isn't installed, or signs in another way") }
-        print("Claude Code and Codex are already signed in (or not installed). Nothing to do.")
+        print("Claude Code, Codex and Antigravity are already signed in (or not installed). Nothing to do.")
         return
     }
     guard let executable = target.executable, let arguments = target.id.signInArguments else { return }
@@ -343,7 +343,7 @@ func config() {
         guard parts.count == 2, ProviderID(rawValue: parts[0]) != nil else { fail("usage: utter config set model PROVIDER MODEL") }
         s.providerModels[parts[0]] = parts[1]
     case "cleanup": guard let v = CleanupLevel(rawValue: value) else { fail("cleanup must be none, light or medium") }; s.cleanup = v
-    case "trigger": guard let v = TriggerKey(rawValue: value) else { fail("trigger must be fn, rightOption, rightCommand or rightControl") }; s.trigger = v
+    case "trigger": guard let v = DictationKey(legacyName: value) else { fail("trigger must be fn, rightOption, rightCommand or rightControl. Record any other key in the app's Settings.") }; s.trigger = v
     case "engine": guard let v = TranscriptionEngine(rawValue: value) else { fail("engine must be speech or dictation") }; s.engine = v
     case "language", "locale": s.localeIdentifier = value
     case "timeout": guard let v = Double(value) else { fail("timeout is seconds") }; s.aiTimeoutSeconds = v

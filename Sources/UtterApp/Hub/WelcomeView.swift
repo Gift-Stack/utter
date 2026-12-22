@@ -41,12 +41,7 @@ struct WelcomeView: View {
                 }
                 Step(done: keyIsFree, title: "Pick your dictation key", detail: keyDetail, keepsAction: true) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Picker("Dictation key", selection: Binding(get: { app.settings.trigger }, set: { key in app.update { $0.trigger = key } })) {
-                            ForEach(TriggerKey.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
+                        KeyRecorder(prominent: nextStep == 2 && !otherApps.isEmpty)
                         if app.settings.trigger == .fn, globeConflict, otherApps.isEmpty {
                             Button("Open Keyboard settings") { Permissions.openKeyboardSettings() }
                                 .buttonStyle(InkButtonStyle(prominent: nextStep == 2))
@@ -64,7 +59,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     Text("Try it here. Click in the box, hold").font(Typeface.serif(15, weight: .bold))
-                    KeyCap(label: app.settings.trigger.capLabel)
+                    KeyCaps(key: app.settings.trigger)
                     Text("and talk.").font(Typeface.serif(15, weight: .bold))
                 }
                 .foregroundStyle(Palette.ink)
@@ -108,13 +103,17 @@ struct WelcomeView: View {
         switch app.settings.trigger {
         case .fn where !otherApps.isEmpty:
             let names = otherApps.count == 1 ? otherApps[0] : otherApps.dropLast().joined(separator: ", ") + " and " + otherApps.last!
-            return "\(names) \(otherApps.count == 1 ? "is" : "are") running and probably listen\(otherApps.count == 1 ? "s" : "") to fn too, so both would start at once. Pick a right-hand key here, or change the key in \(otherApps.count == 1 ? "that app" : "those apps")."
+            return "\(names) \(otherApps.count == 1 ? "is" : "are") running and probably listen\(otherApps.count == 1 ? "s" : "") to fn too, so both would start at once. Click Change key and press another one, like right\u{00A0}⌥, or change the key in \(otherApps.count == 1 ? "that app" : "those apps")."
         case .fn where globeConflict:
-            return "Right now fn also opens \(Permissions.globeKeyActionName). In Keyboard settings, set \u{201C}Press Globe key to\u{201D} to Do Nothing, or pick a right-hand key."
+            return "Right now fn also opens \(Permissions.globeKeyActionName). In Keyboard settings, set \u{201C}Press Globe key to\u{201D} to Do Nothing, or click Change key and press another one."
         case .fn:
-            return "Hold fn to talk. If another dictation app already uses fn, pick a right-hand key instead."
+            return "Hold fn to talk. To use another key or a combo, click Change key and press it."
         default:
-            return "Hold the \(app.settings.trigger.title) key to talk. The key on the left still works as usual."
+            let key = app.settings.trigger
+            if key.modifiers.count == 1, key.isModifiersOnly, let only = key.modifiers.first, only.isRightHand {
+                return "Hold \(key.label.replacingOccurrences(of: " ", with: "\u{00A0}")) to talk. Left \(only.family.symbol) still works as usual."
+            }
+            return "Hold \(key.label) to talk. To use another key or a combo, click Change key and press it."
         }
     }
 

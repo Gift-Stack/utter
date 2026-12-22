@@ -214,7 +214,7 @@ private struct Sidebar: View {
             if ready {
                 HStack(spacing: 5) {
                     Text("Hold").font(Typeface.meta).foregroundStyle(Palette.inkSoft)
-                    KeyCap(label: app.settings.trigger.capLabel)
+                    KeyCaps(key: app.settings.trigger)
                     Text("anywhere").font(Typeface.meta).foregroundStyle(Palette.inkSoft)
                 }
             }

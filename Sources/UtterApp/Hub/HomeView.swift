@@ -74,13 +74,13 @@ struct HomeView: View {
 }
 
 private struct EmptyHistory: View {
-    let trigger: TriggerKey
+    let trigger: DictationKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 Text("Hold").font(Typeface.prose)
-                KeyCap(label: trigger.capLabel)
+                KeyCaps(key: trigger)
                 Text("in any app and talk. Let go, and your words appear at the cursor.").font(Typeface.prose)
             }
             .foregroundStyle(Palette.ink)

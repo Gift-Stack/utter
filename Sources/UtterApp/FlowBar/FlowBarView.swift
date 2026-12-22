@@ -68,14 +68,14 @@ private struct CapsuleBackground: View {
 
 private struct IdleCapsule: View {
     let expanded: Bool
-    let trigger: TriggerKey
+    let trigger: DictationKey
 
     var body: some View {
         ZStack {
             if expanded {
                 HStack(spacing: 6) {
                     Text("Hold").foregroundStyle(Palette.barInk.opacity(0.7))
-                    Text(trigger.capLabel)
+                    Text(trigger.label)
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(Palette.barInk)
                         .padding(.horizontal, 5).frame(height: 17)

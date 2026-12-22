@@ -41,6 +41,23 @@ enum Snapshot {
             FileHandle.standardError.write(Data("undo restored \(word.phrase): \(restored)\n".utf8))
         }
 
+        for dark in [false, true] {
+            let pickers = [
+                KeyListener(),
+                KeyListener(showing: nil, problem: nil),
+                KeyListener(showing: DictationKey(modifiers: [.leftControl, .leftOption]), problem: nil),
+                KeyListener(showing: nil, problem: DictationKey(modifiers: [], keyCode: 0, keyName: "A").problem),
+            ]
+            let sheet = VStack(alignment: .leading, spacing: 30) {
+                ForEach(pickers.indices, id: \.self) { KeyRecorder(listener: pickers[$0]) }
+            }
+            .padding(36)
+            .frame(width: 680, height: 470, alignment: .topLeading)
+            .background(Palette.paper)
+            await save(sheet, size: NSSize(width: 680, height: 470), dark: dark,
+                       to: folder.appendingPathComponent("key-picker\(dark ? "-dark" : "").png"))
+        }
+
         let bar = BarModel.shared
         let states: [(String, () -> Void)] = [
             ("idle", { bar.phase = .idle; bar.notice = nil; bar.hovering = false }),

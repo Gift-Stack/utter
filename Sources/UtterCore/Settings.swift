@@ -1,45 +1,5 @@
 import Foundation
 
-public enum TriggerKey: String, Codable, CaseIterable, Sendable, Identifiable {
-    case fn
-    case rightOption
-    case rightCommand
-    case rightControl
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .fn: "fn (Globe)"
-        case .rightOption: "Right ⌥ Option"
-        case .rightCommand: "Right ⌘ Command"
-        case .rightControl: "Right ⌃ Control"
-        }
-    }
-
-    public var symbol: String {
-        switch self {
-        case .fn: "fn"
-        case .rightOption: "⌥"
-        case .rightCommand: "⌘"
-        case .rightControl: "⌃"
-        }
-    }
-
-    /// Short name for a key cap, e.g. "fn" or "right ⌥".
-    public var capLabel: String { self == .fn ? "fn" : "right \(symbol)" }
-
-    /// Virtual key code macOS reports in flagsChanged events for this key.
-    public var keyCode: UInt16 {
-        switch self {
-        case .fn: 63
-        case .rightOption: 61
-        case .rightCommand: 54
-        case .rightControl: 62
-        }
-    }
-}
-
 public enum TranscriptionEngine: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Apple's large on-device model: the most accurate, ignores custom vocabulary.
     case speech
@@ -83,7 +43,7 @@ public enum HistoryRetention: String, Codable, CaseIterable, Sendable, Identifia
 }
 
 public struct Settings: Codable, Equatable, Sendable {
-    public var trigger: TriggerKey = .fn
+    public var trigger: DictationKey = .fn
     /// `auto` walks the detected providers in priority order; otherwise a ProviderID raw value.
     public var provider: String = "auto"
     public var providerModels: [String: String] = [:]
@@ -113,7 +73,9 @@ public struct Settings: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let defaults = Settings()
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        trigger = (try? c.decode(TriggerKey.self, forKey: .trigger)) ?? defaults.trigger
+        trigger = (try? c.decode(DictationKey.self, forKey: .trigger))
+            ?? (try? c.decode(String.self, forKey: .trigger)).flatMap(DictationKey.init(legacyName:))
+            ?? defaults.trigger
         provider = (try? c.decode(String.self, forKey: .provider)) ?? defaults.provider
         providerModels = (try? c.decode([String: String].self, forKey: .providerModels)) ?? defaults.providerModels
         cleanup = (try? c.decode(CleanupLevel.self, forKey: .cleanup)) ?? defaults.cleanup

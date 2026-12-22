@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         hotkeys.isDictating = { DictationController.shared.isActive }
         hotkeys.onEvent = { event in DictationController.shared.handle(event) }
+        model.onRecordingKeyChange = { [weak self] recording in self?.hotkeys.paused = recording }
         applySettings()
         startHotkeys()
 
@@ -96,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 let before = self.hotkeys.trigger
                 self.applySettings()
-                if before != self.model.settings.trigger { Log.info("trigger changed to \(self.model.settings.trigger.rawValue)") }
+                if before != self.model.settings.trigger { Log.info("trigger changed to \(self.model.settings.trigger.label)") }
                 ProviderRegistry.shared.warmUp(settings: self.model.settings)
                 self.observeSettings()
             }
@@ -160,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusLine: String {
         if !model.accessibilityGranted { return "Needs Accessibility access" }
         if !model.microphoneGranted { return "Needs microphone access" }
-        let key = model.settings.trigger.capLabel
+        let key = model.settings.trigger.label
         guard let provider = model.activeProvider?.displayName else { return "Hold \(key) to dictate" }
         return "Hold \(key) to dictate, cleaned by \(provider)"
     }

@@ -22,6 +22,7 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .claudeCode: ["auth", "login"]
         case .codex: ["login"]
+        case .antigravity: ["login"]
         default: nil
         }
     }
@@ -30,7 +31,7 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .claudeCode: "Claude Code"
         case .codex: "Codex"
-        case .antigravity: "Antigravity"
+        case .antigravity: "Antigravity (Gemini)"
         case .geminiCLI: "Gemini CLI"
         case .anthropicAPI: "Anthropic API"
         case .openAIAPI: "OpenAI API"
