@@ -130,6 +130,7 @@ final class DictationController {
 
         let settings = app.settings
         relay.reset()
+        recorder.sensitive = settings.whisperMode
         do {
             try recorder.start(deviceUID: settings.microphoneUID)
         } catch {
@@ -144,8 +145,8 @@ final class DictationController {
         audioURL = url
         let relay = self.relay
         session = Task {
-            let live = try await AppleTranscriber.shared.start(engine: settings.engine, localeIdentifier: settings.localeIdentifier,
-                                                               vocabulary: vocabulary, saveTo: url)
+            let live = try await AppleTranscriber.shared.start(engine: settings.engine, languages: settings.dictationLanguages,
+                                                               vocabulary: vocabulary, saveTo: url, boostQuietSpeech: settings.whisperMode)
             relay.attach(live)
             return live
         }

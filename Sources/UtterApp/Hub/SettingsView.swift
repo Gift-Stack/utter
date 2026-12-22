@@ -61,6 +61,45 @@ struct SettingsView: View {
                     }
                     .labelsHidden().frame(width: 270)
                 }
+                SettingRow(title: "Other languages", detail: "Speak any of them and Utter writes in the one you used.") {
+                    Menu {
+                        ForEach(addableLanguages, id: \.identifier) { locale in
+                            Button(name(locale.identifier)) {
+                                withAnimation(Motion.reveal) { app.addLanguage(locale.identifier) }
+                                Task { await app.prepareLanguage(locale.identifier) }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Add a language")
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                        }
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(InkButtonStyle())
+                    .fixedSize()
+                    .disabled(addableLanguages.isEmpty)
+                }
+                ForEach(app.settings.otherLanguages, id: \.self) { id in
+                    SettingRow(title: name(id), detail: languageDetail(id)) {
+                        HStack(spacing: 10) {
+                            if let progress = app.otherSpeechProgress[id] {
+                                ProgressView(value: progress).frame(width: 90)
+                            } else if app.otherSpeechReady[id] == .needsDownload {
+                                Button("Download") { Task { await app.installLanguage(id) } }.buttonStyle(InkButtonStyle(prominent: true))
+                            }
+                            Button {
+                                withAnimation(Motion.reveal) { app.removeLanguage(id) }
+                            } label: {
+                                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                            }
+                            .buttonStyle(InkButtonStyle())
+                            .help("Stop listening for \(name(id))")
+                            .accessibilityLabel("Remove \(name(id))")
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
                 SettingRow(title: "Speech model", detail: speechDetail) {
                     Picker("Speech model", selection: bind(\.engine)) {
                         ForEach(TranscriptionEngine.allCases) { Text($0.title).tag($0) }
@@ -84,6 +123,9 @@ struct SettingsView: View {
                 }
                 SettingRow(title: "Mute other audio", detail: "Silences music and videos while you talk.") {
                     Toggle("", isOn: bind(\.muteAudioWhileDictating)).toggleStyle(.switch).labelsHidden()
+                }
+                SettingRow(title: "Whisper mode", detail: "Boosts soft speech so you can dictate quietly.") {
+                    Toggle("", isOn: bind(\.whisperMode)).toggleStyle(.switch).labelsHidden()
                 }
                 SettingRow(title: "Show the bar when idle", detail: "A small handle at the bottom of the screen. Click it to dictate hands-free.") {
                     Toggle("", isOn: bind(\.showBarWhenIdle)).toggleStyle(.switch).labelsHidden()
@@ -150,9 +192,10 @@ struct SettingsView: View {
         .task {
             languages = await AppleTranscriber.supportedLanguages().sorted { name($0.identifier) < name($1.identifier) }
             await app.checkSpeech()
+            await app.checkOtherLanguages()
         }
         .onChange(of: app.settings.localeIdentifier) { Task { await app.checkSpeech() } }
-        .onChange(of: app.settings.engine) { Task { await app.checkSpeech() } }
+        .onChange(of: app.settings.engine) { Task { await app.checkSpeech(); await app.checkOtherLanguages() } }
         .confirmationDialog("Clear all of your dictation history?", isPresented: $confirmClear) {
             Button("Clear history", role: .destructive) { app.clearHistory() }
         } message: {
@@ -166,6 +209,25 @@ struct SettingsView: View {
         case .needsDownload: "Needs a download for this language"
         case .unsupported(let reason): reason
         case nil: "Checking…"
+        }
+    }
+
+    /// One entry per language not already chosen, so the menu never offers a second accent of a language Utter already hears.
+    private var addableLanguages: [Locale] {
+        let taken = Set(app.settings.dictationLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier })
+        return languages.filter { locale in
+            guard let code = locale.language.languageCode?.identifier else { return false }
+            return !taken.contains(code)
+        }
+    }
+
+    private func languageDetail(_ id: String) -> String {
+        if app.otherSpeechProgress[id] != nil { return "Downloading its speech model…" }
+        switch app.otherSpeechReady[id] {
+        case .ready: return "Ready"
+        case .needsDownload: return "Needs a one-time download"
+        case .unsupported(let reason): return reason
+        case nil: return "Checking…"
         }
     }
 

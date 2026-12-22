@@ -42,6 +42,17 @@ enum Snapshot {
             FileHandle.standardError.write(Data("undo restored \(word.phrase): \(restored)\n".utf8))
         }
 
+        model.update {
+            $0.otherLanguages = ["es_ES", "fr_FR"]
+            $0.whisperMode = true
+        }
+        await model.checkOtherLanguages()
+        navigation.page = .settings
+        for dark in [false, true] {
+            await save(HubView(navigation: navigation), size: NSSize(width: 1000, height: 2200), dark: dark,
+                       to: folder.appendingPathComponent("hub-settings-full\(dark ? "-dark" : "").png"))
+        }
+
         model.permissionsOverride = true
         model.refreshPermissions()
         navigation.page = .home

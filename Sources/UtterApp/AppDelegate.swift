@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             await model.detectProviders()
             await model.checkSpeech()
             if model.speechReady == .ready {
-                await AppleTranscriber.shared.preload(engine: model.settings.engine, localeIdentifier: model.settings.localeIdentifier)
+                await AppleTranscriber.shared.preload(engine: model.settings.engine, languages: model.settings.dictationLanguages)
             }
         }
         model.store.applyRetention(model.settings.historyRetention)

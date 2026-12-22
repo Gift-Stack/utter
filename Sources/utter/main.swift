@@ -35,7 +35,7 @@ let help = """
   utter history [-n 20]   Show recent dictations (--json for machine output)
   utter dict              Personal dictionary: add WORD [--for MISHEARD], remove WORD
   utter snippet           Snippets: add TRIGGER EXPANSION, remove TRIGGER
-  utter config            Show settings; set KEY VALUE (provider, cleanup, trigger, language...)
+  utter config            Show settings; set KEY VALUE (provider, cleanup, trigger, language, languages, whisper...)
   utter open              Open the Utter menu bar app
 
 Data lives in \(Paths.root.path)
@@ -117,6 +117,11 @@ func doctor() async {
     case .needsDownload: print("  Speech model     \(Term.yellow("needs a one-time download")); run `utter listen` or open the app")
     case .unsupported(let r): print("  Speech model     \(Term.red(r))")
     }
+    for other in settings.otherLanguages {
+        let ready = await AppleTranscriber.shared.readiness(engine: settings.engine, localeIdentifier: other) == .ready
+        print("  Also detects     \(other): " + (ready ? Term.green("ready") : Term.yellow("needs a one-time download (open the app's Settings)")))
+    }
+    if settings.whisperMode { print("  Whisper mode     \(Term.green("on")) (quiet speech is boosted)") }
     print("")
     await providers()
 }
@@ -222,7 +227,9 @@ func transcribe() async {
     let doClean = flag("--clean")
     let settings = store.loadSettings()
     let engine = option("--engine").flatMap(TranscriptionEngine.init(rawValue:)) ?? settings.engine
-    let lang = option("--lang") ?? settings.localeIdentifier
+    let chosenLanguage = option("--lang")
+    let lang = chosenLanguage ?? settings.localeIdentifier
+    let languages = chosenLanguage.map { [$0] } ?? settings.dictationLanguages
     guard let path = args.first else { fail("usage: utter transcribe FILE [--clean] [--engine speech|dictation] [--lang en-US]") }
     let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
     guard FileManager.default.fileExists(atPath: url.path) else { fail("no such file: \(path)") }
@@ -233,8 +240,10 @@ func transcribe() async {
     let started = Date()
     do {
         let vocab = store.loadDictionary().map { $0.replacement ?? $0.phrase }
-        let raw = try await AppleTranscriber.shared.transcribe(file: url, engine: engine, localeIdentifier: lang, vocabulary: vocab)
+        let heard = try await AppleTranscriber.shared.transcribeDetecting(file: url, engine: engine, languages: languages, vocabulary: vocab)
+        let raw = heard.text
         let ms = Int(Date().timeIntervalSince(started) * 1000)
+        if languages.count > 1 { FileHandle.standardError.write(Data(Term.dim("language: \(heard.localeIdentifier)\n").utf8)) }
         if doClean {
             await ProviderRegistry.shared.detectAll()
             let result = await DictationPipeline().clean(raw, context: parseContext(), settings: settings)
@@ -346,6 +355,9 @@ func config() {
     case "trigger": guard let v = DictationKey(legacyName: value) else { fail("trigger must be fn, rightOption, rightCommand or rightControl. Record any other key in the app's Settings.") }; s.trigger = v
     case "engine": guard let v = TranscriptionEngine(rawValue: value) else { fail("engine must be speech or dictation") }; s.engine = v
     case "language", "locale": s.localeIdentifier = value
+    case "languages", "otherLanguages":
+        s.otherLanguages = value.lowercased() == "none" ? [] : value.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    case "whisper", "whisperMode": s.whisperMode = ["1", "true", "on", "yes"].contains(value.lowercased())
     case "timeout": guard let v = Double(value) else { fail("timeout is seconds") }; s.aiTimeoutSeconds = v
     case "sounds": s.playSounds = ["1", "true", "on", "yes"].contains(value.lowercased())
     case "pressEnter": s.pressEnterCommand = ["1", "true", "on", "yes"].contains(value.lowercased())

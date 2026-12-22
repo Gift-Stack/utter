@@ -25,6 +25,8 @@ final class AppModel {
     var hotkeyActive = false
     var speechReady: AppleTranscriber.Readiness?
     var speechDownloadProgress: Double?
+    var otherSpeechReady: [String: AppleTranscriber.Readiness] = [:]
+    var otherSpeechProgress: [String: Double] = [:]
 
     let store = Store.shared
     private var watcher: StoreWatcher?
@@ -127,6 +129,39 @@ final class AppModel {
 
     func checkSpeech() async {
         speechReady = await AppleTranscriber.shared.readiness(engine: settings.engine, localeIdentifier: settings.localeIdentifier)
+    }
+
+    func checkOtherLanguages() async {
+        for id in settings.otherLanguages {
+            otherSpeechReady[id] = await AppleTranscriber.shared.readiness(engine: settings.engine, localeIdentifier: id)
+        }
+    }
+
+    func addLanguage(_ id: String) {
+        guard id != settings.localeIdentifier, !settings.otherLanguages.contains(id) else { return }
+        update { $0.otherLanguages.append(id) }
+    }
+
+    /// Fetches a new language's speech model straight away, so it works on the next dictation.
+    func prepareLanguage(_ id: String) async {
+        let readiness = await AppleTranscriber.shared.readiness(engine: settings.engine, localeIdentifier: id)
+        otherSpeechReady[id] = readiness
+        if readiness == .needsDownload { await installLanguage(id) }
+    }
+
+    func removeLanguage(_ id: String) {
+        update { $0.otherLanguages.removeAll { $0 == id } }
+        otherSpeechReady[id] = nil
+        otherSpeechProgress[id] = nil
+    }
+
+    func installLanguage(_ id: String) async {
+        otherSpeechProgress[id] = 0
+        try? await AppleTranscriber.shared.installAssets(engine: settings.engine, localeIdentifier: id) { p in
+            Task { @MainActor in AppModel.shared.otherSpeechProgress[id] = p }
+        }
+        otherSpeechProgress[id] = nil
+        otherSpeechReady[id] = await AppleTranscriber.shared.readiness(engine: settings.engine, localeIdentifier: id)
     }
 
     func installSpeech() async {

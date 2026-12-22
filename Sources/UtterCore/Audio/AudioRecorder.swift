@@ -108,6 +108,8 @@ public enum OutputMuter {
 public final class AudioRecorder: @unchecked Sendable {
     public var onLevel: ((Float) -> Void)?
     public var onBuffer: ((AVAudioPCMBuffer) -> Void)?
+    /// Whisper mode: the waveform reacts to speech about 15 dB softer.
+    public var sensitive = false
 
     /// Plays this file in place of the microphone, in real time and then silence, so the
     /// whole dictation loop can be exercised without anyone speaking.
@@ -177,7 +179,7 @@ public final class AudioRecorder: @unchecked Sendable {
     }
 
     private func deliver(_ buffer: AVAudioPCMBuffer) {
-        let level = Self.level(of: buffer)
+        let level = Self.level(of: buffer, floor: sensitive ? -65 : -50)
         lock.lock()
         peakSinceStart = max(peakSinceStart, level)
         lock.unlock()
@@ -209,8 +211,8 @@ public final class AudioRecorder: @unchecked Sendable {
         }
     }
 
-    /// Perceptual level: RMS mapped from about -50 dB...0 dB onto 0...1.
-    static func level(of buffer: AVAudioPCMBuffer) -> Float {
+    /// Perceptual level: RMS mapped from `floor` dB...0 dB onto 0...1.
+    static func level(of buffer: AVAudioPCMBuffer, floor: Float = -50) -> Float {
         guard let data = buffer.floatChannelData, buffer.frameLength > 0 else { return 0 }
         let n = Int(buffer.frameLength)
         var sum: Float = 0
@@ -218,7 +220,7 @@ public final class AudioRecorder: @unchecked Sendable {
         for i in 0..<n { sum += samples[i] * samples[i] }
         let rms = sqrt(sum / Float(n))
         let db = 20 * log10(max(rms, 1e-7))
-        return max(0, min(1, (db + 50) / 50))
+        return max(0, min(1, (db - floor) / -floor))
     }
 
     public enum RecorderError: Error, LocalizedError {

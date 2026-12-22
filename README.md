@@ -49,6 +49,8 @@ On first launch Utter opens a short setup page that asks for:
 
 If no text box has focus, the text is shown in a card with a Copy button instead of being lost. When you fix a word Utter got wrong, it notices the edit and adds the word to your dictionary.
 
+Speak more than one language? Add the others under Settings, **Other languages**: each dictation is heard in all of them and typed in the one you used. **Whisper mode** boosts soft speech, for when you can't talk at full volume.
+
 The table uses fn; it works the same with whatever key you picked. To change the key later, open Settings, click **Change key** and press the new one. Keys that would type text on their own, like a letter or Space, are refused.
 
 ## Which AI cleans your text
@@ -85,7 +87,7 @@ utter transcribe FILE   Transcribe an audio file on-device (--clean to also clea
 utter history [-n 20]   Show recent dictations (--json for machine output)
 utter dict              Personal dictionary: add WORD [--for MISHEARD], remove WORD
 utter snippet           Snippets: add TRIGGER EXPANSION, remove TRIGGER
-utter config            Show settings; set KEY VALUE (provider, cleanup, trigger, language...)
+utter config            Show settings; set KEY VALUE (provider, cleanup, trigger, language, languages, whisper...)
 utter open              Open the menu bar app
 ```
 

@@ -53,7 +53,7 @@ final class Listen {
         await ProviderRegistry.shared.detectAll()
         let provider = only ?? ProviderRegistry.shared.preferredProvider(for: settings)
         ProviderRegistry.shared.warmUp(settings: only.map { var s = settings; s.provider = $0.rawValue; return s } ?? settings)
-        Task.detached { await AppleTranscriber.shared.preload(engine: self.settings.engine, localeIdentifier: self.settings.localeIdentifier) }
+        Task.detached { await AppleTranscriber.shared.preload(engine: self.settings.engine, languages: self.settings.dictationLanguages) }
 
         print("\(Term.bold("utter listen"))  \(Term.dim("cleanup: \(raw ? "off" : provider?.displayName ?? "basic rules")"))")
         print(Term.dim("  space  start / stop     esc  cancel     q  quit\n"))
@@ -92,7 +92,8 @@ final class Listen {
         let audioURL = Paths.audio.appendingPathComponent("cli-\(UUID().uuidString).wav")
         Task {
             do {
-                let session = try await AppleTranscriber.shared.start(engine: settings.engine, localeIdentifier: settings.localeIdentifier, vocabulary: vocab, saveTo: settings.keepAudio ? audioURL : nil)
+                let session = try await AppleTranscriber.shared.start(engine: settings.engine, languages: settings.dictationLanguages, vocabulary: vocab,
+                                                                     saveTo: settings.keepAudio ? audioURL : nil, boostQuietSpeech: settings.whisperMode)
                 live = session
                 recorder.onBuffer = { buffer in session.append(buffer) }
                 try recorder.start(deviceUID: settings.microphoneUID)

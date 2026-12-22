@@ -50,6 +50,9 @@ public struct Settings: Codable, Equatable, Sendable {
     public var cleanup: CleanupLevel = .light
     public var engine: TranscriptionEngine = .speech
     public var localeIdentifier: String = Locale.current.identifier
+    /// Languages besides the main one. When set, each dictation is heard in every language and the best match is kept.
+    public var otherLanguages: [String] = []
+    public var whisperMode: Bool = false
     public var microphoneUID: String? = nil
     public var styles: [AppCategory: Tone] = [.personal: .formal, .work: .formal, .email: .formal, .other: .formal]
     public var pressEnterCommand: Bool = false
@@ -70,6 +73,9 @@ public struct Settings: Codable, Equatable, Sendable {
 
     public func tone(for category: AppCategory) -> Tone { styles[category] ?? .formal }
 
+    /// The main language first, then the others.
+    public var dictationLanguages: [String] { [localeIdentifier] + otherLanguages.filter { $0 != localeIdentifier } }
+
     public init(from decoder: Decoder) throws {
         let defaults = Settings()
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -85,6 +91,8 @@ public struct Settings: Codable, Equatable, Sendable {
         fileTagging = (try? c.decode(Bool.self, forKey: .fileTagging)) ?? defaults.fileTagging
         engine = (try? c.decode(TranscriptionEngine.self, forKey: .engine)) ?? defaults.engine
         localeIdentifier = (try? c.decode(String.self, forKey: .localeIdentifier)) ?? defaults.localeIdentifier
+        otherLanguages = (try? c.decode([String].self, forKey: .otherLanguages)) ?? defaults.otherLanguages
+        whisperMode = (try? c.decode(Bool.self, forKey: .whisperMode)) ?? defaults.whisperMode
         microphoneUID = try? c.decodeIfPresent(String.self, forKey: .microphoneUID)
         styles = (try? c.decode([AppCategory: Tone].self, forKey: .styles)) ?? defaults.styles
         playSounds = (try? c.decode(Bool.self, forKey: .playSounds)) ?? defaults.playSounds
